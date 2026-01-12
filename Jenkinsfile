@@ -1,66 +1,53 @@
 pipeline {
     agent any
-    
+
     environment {
         PATH = "/var/jenkins_home/bin:${env.PATH}"
     }
-    
+
     stages {
-        stage('Pull from GitHub') {
+
+        stage('Checkout Code') {
             steps {
-                echo "Pulling latest code from GitHub..."
-                
+                checkout scm
             }
         }
-        
-        stage('Deploy Locally') {
+
+        stage('Deploy') {
             steps {
-                echo "Deploying locally..."
                 withCredentials([string(credentialsId: 'groq-api-key', variable: 'GROQ_API_KEY')]) {
                     sh '''
                         set -e
-                        
+
                         echo "Creating .env file..."
-                        cat > .env << EOF
-GROQ_API_KEY=${GROQ_API_KEY}
-EOF
-                        
-                        echo "Ensuring cv_chroma_db folder exists..."
+                        echo "GROQ_API_KEY=${GROQ_API_KEY}" > .env
+
+                        echo "Preparing folders..."
                         mkdir -p cv_chroma_db results data temp_uploads
-                        
-                        echo "Stopping existing Docker container..."
+
+                        echo "Restarting containers..."
                         docker-compose down || true
-                        
-                        echo "Cleaning up Docker system to free space..."
-                        docker-compose down --rmi all --volumes --remove-orphans || true
-                        
-                        echo "Building Docker image without cache..."
                         docker-compose build --no-cache
-                        
-                        echo "Starting Docker container..."
                         docker-compose up -d
-                        
+
                         echo "Deployment complete!"
                     '''
                 }
             }
         }
     }
-    
+
     post {
-        success {
-            echo "Pipeline finished successfully!"
-        }
-        failure {
-            echo "Pipeline failed. Check Jenkins logs for details."
-        }
         always {
-            script {
-                sh '''
-                    # Clean up .env file for security
-                    rm -f .env || true
-                '''
-            }
+            sh 'rm -f .env || true'
+        }
+
+        success {
+            echo "Pipeline succeeded!"
+        }
+
+        failure {
+            echo "Pipeline failed!"
         }
     }
 }
