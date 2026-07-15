@@ -20,7 +20,7 @@ load_dotenv()
 
 class LangChainConfig:
     # Groq Configuration
-    GROQ_API_KEY = os.getenv("GROQ_API_KEY", "REMOVED_GROQ_KEY")
+    GROQ_API_KEY = os.getenv("GROQ_API_KEY", "REMOVED")
     
     # Available Groq models (updated for current models)
     GROQ_MODELS = {
